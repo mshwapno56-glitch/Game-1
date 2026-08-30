@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>পিং-পং গেম</title>
+    <style>
+        body {
+            background-color: #111;
+            color: #fff;
+            text-align: center;
+            font-family: sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        canvas {
+            background-color: #000;
+            border: 4px solid #fff;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+            display: block;
+            margin: 10px auto;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>🏓 পিং-পং গেম</h2>
+    <p>কীবোর্ডের Up (↑) এবং Down (↓) Arrow চাপুন</p>
+    <canvas id="pongCanvas" width="600" height="400"></canvas>
+
+    <script>
+        const canvas = document.getElementById("pongCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // প্লেয়ার প্যাডেল
+        const player = { x: 10, y: 160, width: 10, height: 80, dy: 0, score: 0 };
+        // কম্পিউটার প্যাডেল
+        const ai = { x: canvas.width - 20, y: 160, width: 10, height: 80, score: 0 };
+        // বল
+        const ball = { x: canvas.width / 2, y: canvas.height / 2, radius: 7, speed: 4, dx: 4, dy: 4 };
+
+        // কীবোর্ড কন্ট্রোল
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowUp") player.dy = -6;
+            if (e.key === "ArrowDown") player.dy = 6;
+        });
+        document.addEventListener("keyup", (e) => {
+            if (e.key === "ArrowUp" || e.key === "ArrowDown") player.dy = 0;
+        });
+
+        // রিসেট বল
+        function resetBall() {
+            ball.x = canvas.width / 2;
+            ball.y = canvas.height / 2;
+            ball.dx = -ball.dx;
+            ball.speed = 4;
+        }
+
+        // গেমের লজিক ও আপডেট
+        function update() {
+            // প্লেয়ার মুভমেন্ট
+            player.y += player.dy;
+            if (player.y < 0) player.y = 0;
+            if (player.y + player.height > canvas.height) player.y = canvas.height - player.height;
+
+            // AI মুভমেন্ট (সিম্পল ফলো)
+            ai.y += (ball.y - (ai.y + ai.height / 2)) * 0.08;
+
+            // বলের পজিশন
+            ball.x += ball.dx;
+            ball.y += ball.dy;
+
+            // উপর ও নিচের দেওয়ালে ধাক্কা লাগা
+            if (ball.y - ball.radius < 0 || ball.y + ball.radius > canvas.height) {
+                ball.dy = -ball.dy;
+            }
+
+            // প্লেয়ারের সাথে ধাক্কা
+            if (ball.x - ball.radius < player.x + player.width &&
+                ball.y > player.y && ball.y < player.y + player.height) {
+                ball.dx = -ball.dx;
+            }
+
+            // AI এর সাথে ধাক্কা
+            if (ball.x + ball.radius > ai.x &&
+                ball.y > ai.y && ball.y < ai.y + ai.height) {
+                ball.dx = -ball.dx;
+            }
+
+            // পয়েন্ট স্কোয়ারিং
+            if (ball.x - ball.radius < 0) {
+                ai.score++;
+                resetBall();
+            } else if (ball.x + ball.radius > canvas.width) {
+                player.score++;
+                resetBall();
+            }
+        }
+
+        // স্ক্রিনে আঁকা (Draw)
+        function draw() {
+            // ক্যানভাস ক্লিয়ার
+            ctx.fillStyle = "#000";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // মাঝের দাগ
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.strokeStyle = "#fff";
+            ctx.stroke();
+
+            // প্যাডেল ও বল
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            ctx.fillRect(ai.x, ai.y, ai.width, ai.height);
+            
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // স্কোর প্রদর্শন
+            ctx.font = "20px Arial";
+            ctx.fillText(`প্লেয়ার: ${player.score}`, 100, 30);
+            ctx.fillText(`কম্পিউটার: ${ai.score}`, canvas.width - 220, 30);
+        }
+
+        // গেম লুপ
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>
